@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Distinct</title>
+
+    <!--
+  HOW TO SET UP
+  Folder structure:
+    index.html
+    png1.png  png2.png  png3.png  png4.png  png5.png     <- your 5 images, same folder as this file
+    fonts/horizon.otf  (optional: Horizon font; see @font-face below)
+  Images can have ANY aspect ratio: the frame resizes smoothly to fit each one.
+  A missing png shows a placeholder, so the page never breaks while you add photos.
+-->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Unbounded is only a fallback if Horizon isn't found -->
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800;900&display=swap" rel="stylesheet">
+
+    <style>
+        @font-face {
+            font-family: "Horizon";
+            src: local("Horizon"), local("Horizon Regular"),
+                url("fonts/horizon.otf") format("opentype"),
+                url("fonts/horizon.woff2") format("woff2"),
+                url("fonts/horizon.ttf") format("truetype");
+            font-display: swap;
+        }
+
+        :root {
+            --bg: #1b3d84;
+            --ink: #ffffff;
+            --h: clamp(240px, 38vh, 360px);
+            /* image frame height */
+            --ease: cubic-bezier(.77, 0, .175, 1);
+            --display: "Horizon", "Unbounded", "Arial Black", sans-serif;
+            --serif: "Times New Roman", Times, serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--serif);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- NAV ---------- */
+        nav {
+            position: fixed;
+            inset: 0 0 auto 0;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            column-gap: 16px;
+            padding: clamp(22px, 4.5vh, 48px) 4vw;
+            font-weight: 700;
+            font-size: clamp(15px, 1.35vw, 22px);
+            z-index: 20;
+        }
+
+        .nav-links {
+            grid-column: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(28px, 5.5vw, 90px);
+            font-size: clamp(14px, 1.2vw, 19px);
+        }
+
+        nav a {
+            color: inherit;
+            text-decoration: none;
+            display: inline-block;
+            padding: 4px 0;
+        }
+
+        nav a:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: 6px;
+        }
+
+        .clock {
+            grid-column: 3;
+            justify-self: end;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ---------- STAGE ---------- */
+        .stage {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: clamp(10px, 1.2vw, 20px);
+            padding-top: 3vh;
+        }
+
+        .side {
+            font-style: italic;
+            font-weight: 700;
+            font-size: clamp(22px, 2.9vw, 46px);
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .side.left {
+            grid-column: 1;
+            justify-self: end;
+        }
+
+        .side.right {
+            grid-column: 3;
+            justify-self: start;
+            margin-top: -1.2vh;
+        }
+
+        /* the middle block: image frame + the two display titles */
+        .mid {
+            grid-column: 2;
+            position: relative;
+            height: var(--h);
+            width: min(calc(var(--h) * 1.45), 44vw);
+            /* fixed box: text never shifts */
+        }
+
+        .frame {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: var(--h);
+            transform: translateX(-50%);
+            transition: width .9s var(--ease);
+            overflow: hidden;
+            border-radius: clamp(14px, 1.6vw, 24px);
+            cursor: pointer;
+            background: rgba(255, 255, 255, .06);
+        }
+
+        .frame .slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: translate(calc(var(--mx, 0) * 10px), calc(var(--my, 0) * 8px)) scale(1.06);
+            transition: transform .8s var(--ease), filter .8s var(--ease);
+        }
+
+        .frame:hover .slide {
+            transform: translate(calc(var(--mx, 0) * 18px), calc(var(--my, 0) * 14px)) scale(1.14);
+            filter: saturate(1.15) contrast(1.05);
+        }
+
+        .slide.placeholder {
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, #3a63b8, #0f2559);
+            font: 700 14px/1 var(--serif);
+            font-style: italic;
+            color: #cfe0ff;
+        }
+
+        .title {
+            position: absolute;
+            left: 50%;
+            font-family: var(--display);
+            font-weight: 900;
+            color: var(--ink);
+            white-space: nowrap;
+            line-height: 1;
+            pointer-events: none;
+            z-index: 5;
+            text-transform: uppercase;
+        }
+
+        .title.top {
+            top: 0;
+            font-size: clamp(38px, min(8vw, 11.5vh), 124px);
+            transform: translate(-50%, -62%);
+        }
+
+        .title.bottom {
+            bottom: 0;
+            font-size: clamp(24px, min(4.8vw, 6.8vh), 74px);
+            transform: translate(-50%, 62%);
+        }
+
+        .title span {
+            display: inline-block;
+        }
+
+        /* ---------- INTRO (single orchestrated moment) ---------- */
+        .title span,
+        .side,
+        nav a,
+        .clock {
+            animation: rise 1s var(--ease) both;
+        }
+
+        .title.top span {
+            animation-delay: calc(.15s + var(--i) * 50ms);
+        }
+
+        .title.bottom span {
+            animation-delay: calc(.55s + var(--i) * 35ms);
+        }
+
+        .side.left {
+            animation-delay: .5s;
+        }
+
+        .side.right {
+            animation-delay: .65s;
+        }
+
+        nav a:nth-child(1) {
+            animation-delay: .1s
+        }
+
+        nav a:nth-child(2) {
+            animation-delay: .18s
+        }
+
+        nav a:nth-child(3) {
+            animation-delay: .26s
+        }
+
+        nav a:nth-child(4) {
+            animation-delay: .34s
+        }
+
+        .clock {
+            animation-delay: .42s;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .stage {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 5vh;
+            }
+
+            .mid {
+                width: min(calc(var(--h) * 1.6), 86vw);
+            }
+
+            .side.left,
+            .side.right {
+                position: absolute;
+                margin: 0;
+            }
+
+            .side.left {
+                left: 9vw;
+                top: calc(50% - var(--h) / 2 - clamp(58px, 11.5vh, 96px));
+            }
+
+            .side.right {
+                right: 9vw;
+                bottom: calc(50% - var(--h) / 2 - clamp(58px, 11.5vh, 96px));
+            }
+
+            .nav-links {
+                gap: 18px;
+            }
+        }
+
+        @media (max-width: 540px) {
+            nav {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .clock {
+                align-self: flex-end;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <div class="nav-links">
+            <a href="#work">Work</a>
+            <a href="#approach">Approach</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+        </div>
+        <span class="clock" id="clock">--:-- Paris</span>
+    </nav>
+
+    <main class="stage" id="stage">
+        <div class="side left">Beyond The Surface</div>
+
+        <div class="mid" id="mid">
+            <div class="frame" id="frame" tabindex="0" aria-label="Change image"></div>
+            <h1 class="title top" id="t1">DISTINCT</h1>
+            <h2 class="title bottom" id="t2">STARTS DEEP</h2>
+        </div>
+
+        <div class="side right">To Start Exploring</div>
+    </main>
+
+    <script>
+        (() => {
+            /* ========== YOUR IMAGES: png1 → png5 (same folder as index.html) ========== */
+            const IMAGES = ["png1.png", "png2.png", "png3.png", "png4.png", "png5.png"];
+
+            const DURATION = 3600;           // ms each image stays before auto-advancing
+            const REVEAL = 1000;           // ms for the wipe transition
+
+            const $ = s => document.querySelector(s);
+            const stage = $("#stage"), mid = $("#mid"), frame = $("#frame");
+
+            /* split titles into letters so they can animate individually */
+            ["#t1", "#t2"].forEach(sel => {
+                const el = $(sel), txt = el.textContent;
+                el.setAttribute("aria-label", txt);
+                el.innerHTML = [...txt].map((c, i) =>
+                    `<span aria-hidden="true" style="--i:${i}">${c === " " ? "&nbsp;" : c}</span>`).join("");
+            });
+
+            /* live Paris clock */
+            const clock = $("#clock");
+            const fmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" });
+            const tick = () => clock.textContent = fmt.format(new Date()).replace(":", ":") + "  Paris";
+            tick(); setInterval(tick, 1000);
+
+            /* build slides: load each image, remember its aspect ratio */
+            const slides = IMAGES.map((src, i) => {
+                const img = new Image();
+                img.className = "slide"; img.alt = ""; img.draggable = false;
+                const s = { src, el: img, ratio: 1.15 };
+                img.onload = () => { s.ratio = img.naturalWidth / img.naturalHeight; if (i === current) fitWidth(s); };
+                img.onerror = () => {                       // missing file → placeholder
+                    const d = document.createElement("div");
+                    d.className = "slide placeholder"; d.textContent = src;
+                    s.el = d; s.ratio = 1.2;
+                    if (i === current) { frame.innerHTML = ""; frame.appendChild(d); fitWidth(s); }
+                };
+                img.src = src;
+                return s;
+            });
+
+            /* frame width follows the image's aspect ratio (CSS transitions it) */
+            function fitWidth(s) {
+                const h = mid.getBoundingClientRect().height;
+                const max = mid.getBoundingClientRect().width;
+                frame.style.width = Math.min(h * s.ratio, max) + "px";
+            }
+
+            let current = 0, timer = null, busy = false, paused = false;
+
+            function schedule() {
+                clearTimeout(timer);
+                if (!paused) timer = setTimeout(() => go((current + 1) % slides.length), DURATION);
+            }
+
+            /* wipe directions rotate each time so every transition feels different */
+            const WIPES = [
+                ["inset(100% 0 0 0)", "inset(0 0 0 0)"],   // from bottom
+                ["inset(0 100% 0 0)", "inset(0 0 0 0)"],   // from left
+                ["inset(0 0 100% 0)", "inset(0 0 0 0)"],   // from top
+                ["inset(0 0 0 100%)", "inset(0 0 0 0)"],   // from right
+                ["circle(0% at 50% 50%)", "circle(75% at 50% 50%)"]   // iris
+            ];
+            let wipeIdx = 0;
+
+            function go(next, manual) {
+                if (busy || next === current && frame.children.length) { if (manual) schedule(); return; }
+                busy = true;
+                const prevEl = frame.lastElementChild;
+                const s = slides[next];
+                const el = s.el.parentNode === frame ? s.el.cloneNode(true) : s.el;
+
+                el.style.zIndex = 2;
+                frame.appendChild(el);
+                fitWidth(s);                               // frame morphs to the new image's shape
+
+                const [from, to] = WIPES[wipeIdx++ % WIPES.length];
+                const anim = el.animate(
+                    [{ clipPath: from, transform: "scale(1.35)" }, { clipPath: to, transform: "scale(1.06)" }],
+                    { duration: REVEAL, easing: "cubic-bezier(.77,0,.175,1)", fill: "both" }
+                );
+                // outgoing image drifts + dims behind the wipe
+                if (prevEl) prevEl.animate(
+                    [{ filter: "brightness(1)" }, { filter: "brightness(.4)" }],
+                    { duration: REVEAL, easing: "ease-out", fill: "both" }
+                );
+
+                anim.onfinish = () => {
+                    anim.cancel();                           // release the filled clip-path/scale
+                    el.style.cssText = "";                   // hand control back to CSS (parallax/hover)
+                    el.style.zIndex = 1;
+                    frame.querySelectorAll(".slide").forEach(n => { if (n !== el) n.remove(); });
+                    busy = false;
+                };
+
+                current = next;
+                schedule();
+            }
+
+            /* ========== INTERACTION ========== */
+            frame.onclick = () => go((current + 1) % slides.length, true);
+            frame.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); frame.click(); } };
+            addEventListener("keydown", e => {
+                if (e.key === "ArrowRight") go((current + 1) % slides.length, true);
+                if (e.key === "ArrowLeft") go((current - 1 + slides.length) % slides.length, true);
+            });
+
+            let wheelLock = false;
+            addEventListener("wheel", e => {
+                if (wheelLock || Math.abs(e.deltaY) < 20) return;
+                wheelLock = true; setTimeout(() => wheelLock = false, 1200);
+                go((current + (e.deltaY > 0 ? 1 : -1) + slides.length) % slides.length, true);
+            }, { passive: true });
+
+            let sx = 0;
+            addEventListener("touchstart", e => sx = e.touches[0].clientX, { passive: true });
+            addEventListener("touchend", e => {
+                const dx = e.changedTouches[0].clientX - sx;
+                if (Math.abs(dx) > 50) go((current + (dx < 0 ? 1 : -1) + slides.length) % slides.length, true);
+            });
+
+            /* hovering the image pauses autoplay, leaving resumes it */
+            frame.addEventListener("pointerenter", () => { paused = true; clearTimeout(timer); });
+            frame.addEventListener("pointerleave", () => { paused = false; schedule(); });
+
+            /* smooth mouse parallax (eased with rAF) */
+            let tx = 0, ty = 0, cx = 0, cy = 0;
+            addEventListener("pointermove", e => {
+                tx = (e.clientX / innerWidth - .5) * 2;
+                ty = (e.clientY / innerHeight - .5) * 2;
+            });
+            (function loop() {
+                cx += (tx - cx) * .07; cy += (ty - cy) * .07;
+                stage.style.setProperty("--mx", cx.toFixed(4));
+                stage.style.setProperty("--my", cy.toFixed(4));
+                mid.style.setProperty("--mx", cx.toFixed(4));
+                mid.style.setProperty("--my", cy.toFixed(4));
+                requestAnimationFrame(loop);
+            })();
+
+            addEventListener("resize", () => fitWidth(slides[current]));
+            document.fonts && document.fonts.ready.then(() => fitWidth(slides[current]));
+
+            /* start: first slide appears with the same wipe */
+            frame.appendChild(slides[0].el);
+            slides[0].el.style.zIndex = 1;
+            fitWidth(slides[0]);
+            schedule();
+        })();
+    </script>
+</body>
+
+</html>
